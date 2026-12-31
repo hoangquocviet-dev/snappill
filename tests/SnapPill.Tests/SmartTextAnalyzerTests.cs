@@ -71,6 +71,23 @@ public class SmartTextAnalyzerTests
         Assert.True(res.LooksLikeCode);
     }
 
+    [Theory]
+    [InlineData("2.54cm", "1 in")]
+    [InlineData("1 m", "3.28 ft")]
+    [InlineData("5 km", "3.11 mi")]
+    [InlineData("1 kg", "2.2 lbs")]
+    [InlineData("100 g", "3.53 oz")]
+    [InlineData("12.5 °C", "54.5 °F")]
+    [InlineData("0°C", "32 °F")]
+    [InlineData("-10 °C", "14 °F")]
+    public void Analyze_ConvertsMetricUnitsToImperial(string input, string expected)
+    {
+        var res = SmartTextAnalyzer.Analyze(input);
+        Assert.NotNull(res.InstantChip);
+        Assert.Equal($"= {expected}", res.InstantChip!.Label);
+        Assert.Equal(expected, res.InstantChip.CopyValue);
+    }
+
     [Fact]
     public void Analyze_DetectsUnits()
     {

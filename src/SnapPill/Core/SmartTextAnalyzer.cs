@@ -196,6 +196,16 @@ public static partial class SmartTextAnalyzer
     private static SmartChipInfo? TryDetectUnit(string text)
     {
         if (text.Length > 32) return null;
+        var temperature = TemperatureRegex().Match(text);
+        if (temperature.Success && double.TryParse(temperature.Groups[1].Value,
+                NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double degrees))
+        {
+            string converted = temperature.Groups[2].Value.Equals("°C", StringComparison.OrdinalIgnoreCase)
+                ? $"{degrees * 9 / 5 + 32:0.#} °F"
+                : $"{(degrees - 32) * 5 / 9:0.#} °C";
+            return new SmartChipInfo($"= {converted}", converted);
+        }
+
         var m = UnitRegex().Match(text);
         if (!m.Success || !TryParseAmount(m.Groups[1].Value, out double val))
             return null;
@@ -208,8 +218,11 @@ public static partial class SmartTextAnalyzer
             "mi" or "miles" or "mile" => new SmartChipInfo($"= {val * 1.60934:0.##} km", $"{val * 1.60934:0.##} km"),
             "lb" or "lbs" => new SmartChipInfo($"= {val * 0.453592:0.##} kg", $"{val * 0.453592:0.##} kg"),
             "oz" => new SmartChipInfo($"= {val * 28.3495:0.##} g", $"{val * 28.3495:0.##} g"),
-            "°f" or "f" when text.Contains('°') || unit == "°f" =>
-                new SmartChipInfo($"= {(val - 32) * 5 / 9:0.#} °C", $"{(val - 32) * 5 / 9:0.#} °C"),
+            "cm" => new SmartChipInfo($"= {val / 2.54:0.##} in", $"{val / 2.54:0.##} in"),
+            "m" => new SmartChipInfo($"= {val / 0.3048:0.##} ft", $"{val / 0.3048:0.##} ft"),
+            "km" => new SmartChipInfo($"= {val / 1.60934:0.##} mi", $"{val / 1.60934:0.##} mi"),
+            "kg" => new SmartChipInfo($"= {val / 0.453592:0.##} lbs", $"{val / 0.453592:0.##} lbs"),
+            "g" => new SmartChipInfo($"= {val / 28.3495:0.##} oz", $"{val / 28.3495:0.##} oz"),
             _ => null
         };
     }
@@ -254,6 +267,9 @@ public static partial class SmartTextAnalyzer
     [GeneratedRegex(@"^([0-9][0-9,]*(?:\.[0-9]+)?)\s*(vnd|vnđ|đ|k|tr|triệu)$", RegexOptions.IgnoreCase)]
     private static partial Regex VndRegex();
 
-    [GeneratedRegex(@"^([0-9][0-9,]*(?:\.[0-9]+)?)\s*(inches|inch|in|feet|ft|miles|mile|mi|lbs|lb|oz|°f)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^([+-]?[0-9][0-9,]*(?:\.[0-9]+)?)\s*(°[cf])$", RegexOptions.IgnoreCase)]
+    private static partial Regex TemperatureRegex();
+
+    [GeneratedRegex(@"^([0-9][0-9,]*(?:\.[0-9]+)?)\s*(inches|inch|in|feet|ft|miles|mile|mi|lbs|lb|oz|cm|m|km|kg|g)$", RegexOptions.IgnoreCase)]
     private static partial Regex UnitRegex();
 }
